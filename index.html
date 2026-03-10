@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎂 Birthday Surprise</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Screen 1 - Game Board */
+#screen1 {
+  text-align: center;
+  padding: 20px;
+}
+
+h1 {
+  color: white;
+  font-size: 2rem;
+  margin-bottom: 30px;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  gap: 15px;
+  justify-content: center;
+  margin: 20px auto;
+}
+
+.box {
+  width: 100px;
+  height: 100px;
+  background: white;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  transition: 0.3s;
+}
+
+.box:hover {
+  transform: scale(1.05);
+}
+
+#message1 {
+  color: white;
+  font-size: 1.2rem;
+  margin: 20px 0;
+  min-height: 40px;
+}
+
+#nextBtn {
+  background: #ff6b6b;
+  color: white;
+  border: none;
+  padding: 15px 40px;
+  font-size: 1.2rem;
+  border-radius: 50px;
+  cursor: pointer;
+  display: none;
+  margin: 20px auto;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+/* Screen 2 - Pink Screen */
+#screen2 {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #ffc0cb;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.birthday-quote {
+  background: white;
+  padding: 30px;
+  border-radius: 20px;
+  font-size: 1.8rem;
+  color: #d44e6c;
+  margin-bottom: 30px;
+  max-width: 600px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.gift-box {
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.gift-box:hover {
+  transform: scale(1.1);
+}
+
+.gift-box img {
+  width: 200px;
+  height: 200px;
+}
+
+.gift-box p {
+  font-size: 1.5rem;
+  color: white;
+  margin-top: 10px;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+/* Screen 3 - Final Photo */
+#screen3 {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#finalPhoto {
+  max-width: 100%;
+  max-height: 100vh;
+  object-fit: contain;
+}
+
+#timer {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  font-size: 2rem;
+  padding: 15px 40px;
+  border-radius: 60px;
+  border: 3px solid white;
+  box-shadow: 0 0 30px rgba(255,255,255,0.5);
+  z-index: 100;
+}
+
+/* Loading indicator */
+#loading {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  display: none;
+  z-index: 1000;
+}
+</style>
+</head>
+<body>
+
+<!-- Loading indicator -->
+<div id="loading">⏳ Loading...</div>
+
+<!-- Screen 1: Game Board -->
+<div id="screen1">
+  <h1>🎀 Find the Special Box 🎀</h1>
+  <div class="board" id="board"></div>
+  <div id="message1"></div>
+  <button id="nextBtn" onclick="showScreen2()">🎁 Next Surprise →</button>
+</div>
+
+<!-- Screen 2: Pink Birthday Screen -->
+<div id="screen2">
+  <div class="birthday-quote">
+    🎉 Happy Birthday! 🎉<br>
+    May your day be filled with love,<br>
+    laughter, and beautiful moments
+  </div>
+  <div class="gift-box" onclick="showScreen3()">
+    <img src="https://cdn-icons-png.flaticon.com/512/869/869636.png" alt="Gift Box">
+    <p>🎁 Click to Open 🎁</p>
+  </div>
+</div>
+
+<!-- Screen 3: Final Photo with Timer -->
+<div id="screen3">
+  <!-- Using img01.jpg -->
+  <img id="finalPhoto" src="img01.jpg" alt="Birthday Photo">
+  <div id="timer">✨ 30 seconds ✨</div>
+  <!-- Using snd01.mp3.mpeg (changed to .mpeg) -->
+  <audio id="birthdaySong" loop>
+    <source src="snd01.mp3.mpeg" type="audio/mpeg">
+  </audio>
+</div>
+
+<script>
+// Game variables
+let correctBox = Math.floor(Math.random() * 9);
+let timerInterval;
+let timeoutId;
+
+// Get elements
+const board = document.getElementById('board');
+const message1 = document.getElementById('message1');
+const nextBtn = document.getElementById('nextBtn');
+const screen1 = document.getElementById('screen1');
+const screen2 = document.getElementById('screen2');
+const screen3 = document.getElementById('screen3');
+const finalPhoto = document.getElementById('finalPhoto');
+const timer = document.getElementById('timer');
+const song = document.getElementById('birthdaySong');
+const loading = document.getElementById('loading');
+
+// Create game board
+function createBoard() {
+  board.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const box = document.createElement('div');
+    box.className = 'box';
+    box.textContent = '❓';
+    
+    box.onclick = (function(index) {
+      return function() {
+        if (index === correctBox) {
+          message1.textContent = '🎉 You found it! 🎉';
+          nextBtn.style.display = 'block';
+          this.style.background = '#ffd700';
+          this.textContent = '🎁';
+        } else {
+          message1.textContent = '❌ Try again! ❌';
+          this.style.transform = 'scale(0.9)';
+          setTimeout(() => { this.style.transform = 'scale(1)'; }, 200);
+        }
+      };
+    })(i);
+    
+    board.appendChild(box);
+  }
+}
+
+// Show screen 2 (pink screen)
+window.showScreen2 = function() {
+  screen1.style.display = 'none';
+  screen2.style.display = 'flex';
+};
+
+// Show screen 3 (final photo)
+window.showScreen3 = function() {
+  // Hide screen 2
+  screen2.style.display = 'none';
+  
+  // Show loading
+  loading.style.display = 'block';
+  
+  // Load and show photo
+  finalPhoto.onload = function() {
+    loading.style.display = 'none';
+    screen3.style.display = 'flex';
+    
+    // Start timer
+    let secondsLeft = 30;
+    timer.textContent = `✨ ${secondsLeft} seconds ✨`;
+    
+    // Clear any existing intervals
+    if (timerInterval) clearInterval(timerInterval);
+    if (timeoutId) clearTimeout(timeoutId);
+    
+    // Countdown
+    timerInterval = setInterval(() => {
+      secondsLeft--;
+      if (secondsLeft > 0) {
+        timer.textContent = `✨ ${secondsLeft} seconds ✨`;
+      } else {
+        timer.textContent = '✨ Returning... ✨';
+      }
+    }, 1000);
+    
+    // Play song with .mpeg extension
+    song.play().catch(error => {
+      console.log('Auto-play failed:', error);
+      timer.textContent = '✨ Click screen for music ✨';
+      
+      // Play on click
+      document.body.onclick = function playOnce() {
+        song.play();
+        document.body.onclick = null;
+      };
+    });
+    
+    // Return after 30 seconds
+    timeoutId = setTimeout(() => {
+      // Clean up
+      clearInterval(timerInterval);
+      song.pause();
+      song.currentTime = 0;
+      
+      // Hide screen 3
+      screen3.style.display = 'none';
+      
+      // Show screen 1
+      screen1.style.display = 'block';
+      
+      // Reset game
+      correctBox = Math.floor(Math.random() * 9);
+      message1.textContent = '';
+      nextBtn.style.display = 'none';
+      
+      // Reset boxes
+      const boxes = document.querySelectorAll('.box');
+      boxes.forEach(box => {
+        box.style.background = 'white';
+        box.textContent = '❓';
+      });
+      
+    }, 30000); // 30 seconds
+  };
+  
+  // Handle photo error
+  finalPhoto.onerror = function() {
+    loading.style.display = 'none';
+    alert('⚠️ Photo not found! Make sure "img01.jpg" is in the same folder');
+    screen1.style.display = 'block';
+    screen2.style.display = 'none';
+  };
+  
+  // Force photo reload
+  finalPhoto.src = 'img01.jpg?' + Date.now();
+};
+
+// Check files on load
+window.onload = function() {
+  createBoard();
+  
+  console.log('📁 Looking for files:');
+  console.log('🖼️  img01.jpg');
+  console.log('🎵 snd01.mp3.mpeg');
+};
+</script>
+
+</body>
+</html>
